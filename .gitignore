@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.egg
+
+# Config (contains credentials – never commit!)
+sql_server_config.cfg
+
+# Logs
+logs/*.txt
+
+# Power BI
+*.pbix
+
+# OS
+.DS_Store
+Thumbs.db
