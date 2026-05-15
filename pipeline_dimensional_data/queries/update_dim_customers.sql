@@ -28,7 +28,7 @@ FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 WHERE dim.IsCurrent = 1
   AND EXISTS (
         SELECT 1
-        FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+        FROM [{db_name}].[{schema_name}].[{staging_table}] AS stg
         WHERE stg.CustomerID = dim.CustomerID_NK   -- match on natural key
           AND (
               -- Compare every tracked attribute; NULL-safe using ISNULL
@@ -95,10 +95,10 @@ SELECT
     CAST(GETDATE() AS DATE)           AS EffectiveStartDate,
     NULL                              AS EffectiveEndDate,      -- NULL = still active
     1                                 AS IsCurrent
-FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+FROM [{db_name}].[{schema_name}].[{staging_table}] AS stg
 -- Pull the surrogate key for this source table from Dim_SOR
-JOIN [{db_name}].[{schema_name}].[{sor_table}] AS sor
-    ON sor.StagingTableName = '{stg_table}'
+JOIN [{db_name}].[{schema_name}].[Dim_SOR] AS sor
+    ON sor.StagingTableName = '{staging_table}'
 -- Only insert if there is NO currently-active row for this customer.
 -- This handles both: (a) truly new customers, and (b) customers whose
 -- row was closed in Step 1 — they no longer have IsCurrent = 1.
