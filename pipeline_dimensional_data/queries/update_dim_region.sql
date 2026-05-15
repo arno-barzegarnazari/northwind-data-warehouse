@@ -35,8 +35,7 @@ GO
  
 -- Step 2a: Archive the current (about-to-be-changed) main rows
 --          into DimRegion_History BEFORE overwriting.
-INSERT INTO {schema_name}.{dim_table}_History
-(
+INSERT INTO {schema_name}.{dim_history_table}(
     Region_SK,
     RegionID_NK,
     RegionDescription,
