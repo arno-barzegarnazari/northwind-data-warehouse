@@ -13,7 +13,7 @@ GO
 -- We join the current dimension rows (IsCurrent = 1) against the staging table
 -- on the natural key (CustomerID).  If ANY tracked attribute has changed, we
 -- mark that dimension row as historical by setting IsCurrent = 0 and
--- recording ValidTo = today.
+-- recording EffectiveEndDate = today.
 --
 -- Tracked attributes for SCD2 (change triggers a new row):
 --   CompanyName, ContactName, ContactTitle, Address, City, Region,
@@ -22,14 +22,14 @@ GO
 UPDATE dim
 SET
     dim.IsCurrent = 0,
-    dim.ValidTo   = CAST(GETDATE() AS DATE)
+    dim.EffectiveEndDate   = CAST(GETDATE() AS DATE)
 FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 -- Only look at currently-active rows
 WHERE dim.IsCurrent = 1
   AND EXISTS (
         SELECT 1
         FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
-        WHERE stg.CustomerID = dim.CustomerID_nk   -- match on natural key
+        WHERE stg.CustomerID = dim.CustomerID_NK   -- match on natural key
           AND (
               -- Compare every tracked attribute; NULL-safe using ISNULL
               ISNULL(stg.CompanyName,  '')  <> ISNULL(dim.CompanyName,  '')
@@ -53,15 +53,15 @@ WHERE dim.IsCurrent = 1
 --   (b) Customers whose old row was just closed in Step 1
 --       (IsCurrent = 0 now, so no active row exists for them anymore)
 --
--- ValidFrom = today, ValidTo = NULL, IsCurrent = 1
+-- EffectiveStartDate = today, EffectiveEndDate = NULL, IsCurrent = 1
 -- SOR_SK is looked up from Dim_SOR so every row knows which source table
 -- it came from, as required by the project specification.
 -- ─────────────────────────────────────────────────────────────────────────────
 INSERT INTO [{db_name}].[{schema_name}].[{dim_table}] (
     -- Natural key & SOR traceability
-    CustomerID_nk,
+    CustomerID_NK,
     SOR_SK,
-    StagingRawID_nk,
+    staging_raw_id_nk,
     -- Business attributes
     CompanyName,
     ContactName,
@@ -74,14 +74,14 @@ INSERT INTO [{db_name}].[{schema_name}].[{dim_table}] (
     Phone,
     Fax,
     -- SCD2 validity columns
-    ValidFrom,
-    ValidTo,
+    EffectiveStartDate,
+    EffectiveEndDate,
     IsCurrent
 )
 SELECT
-    stg.CustomerID                    AS CustomerID_nk,
+    stg.CustomerID                    AS CustomerID_NK,
     sor.SOR_SK                        AS SOR_SK,
-    stg.staging_raw_id_sk             AS StagingRawID_nk,
+    stg.staging_raw_id_sk             AS staging_raw_id_nk,
     stg.CompanyName,
     stg.ContactName,
     stg.ContactTitle,
@@ -92,8 +92,8 @@ SELECT
     stg.Country,
     stg.Phone,
     stg.Fax,
-    CAST(GETDATE() AS DATE)           AS ValidFrom,
-    NULL                              AS ValidTo,      -- NULL = still active
+    CAST(GETDATE() AS DATE)           AS EffectiveStartDate,
+    NULL                              AS EffectiveEndDate,      -- NULL = still active
     1                                 AS IsCurrent
 FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
 -- Pull the surrogate key for this source table from Dim_SOR
@@ -105,7 +105,7 @@ JOIN [{db_name}].[{schema_name}].[{sor_table}] AS sor
 WHERE NOT EXISTS (
     SELECT 1
     FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
-    WHERE dim.CustomerID_nk = stg.CustomerID
+    WHERE dim.CustomerID_NK = stg.CustomerID
       AND dim.IsCurrent = 1
 );
 GO
