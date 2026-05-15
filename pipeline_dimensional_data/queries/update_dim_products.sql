@@ -20,12 +20,13 @@ GO
 UPDATE dim
 SET
     dim.IsCurrent = 0,
-    dim.EffectiveEndDate   = CAST(GETDATE() AS DATE)
+    dim.IsDeleted = 1,
+    dim.EffectiveEndDate = CAST(GETDATE() AS DATE)
 FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 WHERE dim.IsCurrent = 1
   AND EXISTS (
         SELECT 1
-        FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+        FROM [{db_name}].[{schema_name}].[{staging_table}] AS stg
         WHERE stg.ProductID = dim.ProductID_NK
           AND (
               ISNULL(stg.ProductName,      '')    <> ISNULL(dim.ProductName,      '')
@@ -57,7 +58,7 @@ FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 WHERE dim.IsCurrent = 1
   AND NOT EXISTS (
         SELECT 1
-        FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+        FROM [{db_name}].[{schema_name}].[{staging_table}] AS stg
         WHERE stg.ProductID = dim.ProductID_NK
       );
  
@@ -103,9 +104,9 @@ SELECT
     NULL                              AS EffectiveEndDate,
     1                                 AS IsCurrent,
     0                                 AS IsDeleted
-FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
-JOIN [{db_name}].[{schema_name}].[{sor_table}] AS sor
-    ON sor.StagingTableName = '{stg_table}'
+FROM [{db_name}].[{schema_name}].[{staging_table}] AS stg
+JOIN [{db_name}].[{schema_name}].[Dim_SOR] AS sor
+    ON sor.StagingTableName = '{staging_table}'
 -- Insert only when no active row exists (covers new AND just-changed products)
 WHERE NOT EXISTS (
     SELECT 1
