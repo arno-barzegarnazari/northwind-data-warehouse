@@ -4,8 +4,111 @@
 -- TODO: Implement SCD logic for products per project spec
 -- ============================================================
 
-USE {db_name};
+USE [{db_name}];
 GO
-
--- TODO: Add INSERT / UPDATE / DELETE logic here
+ 
+-- ─────────────────────────────────────────────────────────────────────────────
+-- STEP 1 — CLOSE ROWS WHOSE ATTRIBUTES HAVE CHANGED (standard SCD2)
+-- ─────────────────────────────────────────────────────────────────────────────
+-- We compare currently-active dimension rows (IsCurrent = 1) against staging.
+-- If any tracked attribute differs, we close the old row.
+--
+-- Tracked attributes (a change in any of these = new version of the row):
+--   ProductName, SupplierID, CategoryID, QuantityPerUnit, UnitPrice,
+--   UnitsInStock, UnitsOnOrder, ReorderLevel, Discontinued
+-- ─────────────────────────────────────────────────────────────────────────────
+UPDATE dim
+SET
+    dim.IsCurrent = 0,
+    dim.ValidTo   = CAST(GETDATE() AS DATE)
+FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
+WHERE dim.IsCurrent = 1
+  AND EXISTS (
+        SELECT 1
+        FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+        WHERE stg.ProductID = dim.ProductID_nk
+          AND (
+              ISNULL(stg.ProductName,      '')    <> ISNULL(dim.ProductName,      '')
+           OR ISNULL(stg.SupplierID,       -1)    <> ISNULL(dim.SupplierID_nk,    -1)
+           OR ISNULL(stg.CategoryID,       -1)    <> ISNULL(dim.CategoryID_nk,    -1)
+           OR ISNULL(stg.QuantityPerUnit,  '')    <> ISNULL(dim.QuantityPerUnit,  '')
+           OR ISNULL(stg.UnitPrice,        -1)    <> ISNULL(dim.UnitPrice,        -1)
+           OR ISNULL(stg.UnitsInStock,     -1)    <> ISNULL(dim.UnitsInStock,     -1)
+           OR ISNULL(stg.UnitsOnOrder,     -1)    <> ISNULL(dim.UnitsOnOrder,     -1)
+           OR ISNULL(stg.ReorderLevel,     -1)    <> ISNULL(dim.ReorderLevel,     -1)
+           OR ISNULL(CAST(stg.Discontinued AS TINYINT), 0)
+              <> ISNULL(dim.Discontinued, 0)
+          )
+      );
+ 
+-- ─────────────────────────────────────────────────────────────────────────────
+-- STEP 2 — CLOSE ROWS OF PRODUCTS THAT NO LONGER EXIST IN STAGING (delete closing)
+-- ─────────────────────────────────────────────────────────────────────────────
+-- If a product was active in the dim (IsCurrent = 1) but there is no matching
+-- row in staging anymore, it has been removed from the source system.
+-- We "soft-delete" it by closing the row: IsCurrent = 0, ValidTo = today.
+-- We do NOT physically delete the row — history must be preserved.
+-- ─────────────────────────────────────────────────────────────────────────────
+UPDATE dim
+SET
+    dim.IsCurrent = 0,
+    dim.ValidTo   = CAST(GETDATE() AS DATE)
+FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
+WHERE dim.IsCurrent = 1
+  AND NOT EXISTS (
+        SELECT 1
+        FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+        WHERE stg.ProductID = dim.ProductID_nk
+      );
+ 
+-- ─────────────────────────────────────────────────────────────────────────────
+-- STEP 3 — INSERT NEW ROWS (new products + versions of changed products)
+-- ─────────────────────────────────────────────────────────────────────────────
+-- After Steps 1 & 2, any product that changed or is truly new will have no
+-- IsCurrent = 1 row.  We insert fresh rows for all staging products that
+-- currently lack an active dimension row.
+-- ─────────────────────────────────────────────────────────────────────────────
+INSERT INTO [{db_name}].[{schema_name}].[{dim_table}] (
+    ProductID_nk,
+    SOR_SK,
+    StagingRawID_nk,
+    ProductName,
+    SupplierID_nk,
+    CategoryID_nk,
+    QuantityPerUnit,
+    UnitPrice,
+    UnitsInStock,
+    UnitsOnOrder,
+    ReorderLevel,
+    Discontinued,
+    ValidFrom,
+    ValidTo,
+    IsCurrent
+)
+SELECT
+    stg.ProductID                     AS ProductID_nk,
+    sor.SOR_SK                        AS SOR_SK,
+    stg.staging_raw_id_sk             AS StagingRawID_nk,
+    stg.ProductName,
+    stg.SupplierID                    AS SupplierID_nk,
+    stg.CategoryID                    AS CategoryID_nk,
+    stg.QuantityPerUnit,
+    stg.UnitPrice,
+    stg.UnitsInStock,
+    stg.UnitsOnOrder,
+    stg.ReorderLevel,
+    stg.Discontinued,
+    CAST(GETDATE() AS DATE)           AS ValidFrom,
+    NULL                              AS ValidTo,
+    1                                 AS IsCurrent
+FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
+JOIN [{db_name}].[{schema_name}].[{sor_table}] AS sor
+    ON sor.StagingTableName = '{stg_table}'
+-- Insert only when no active row exists (covers new AND just-changed products)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
+    WHERE dim.ProductID_nk = stg.ProductID
+      AND dim.IsCurrent = 1
+);
 GO
