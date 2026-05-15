@@ -20,17 +20,17 @@ GO
 UPDATE dim
 SET
     dim.IsCurrent = 0,
-    dim.ValidTo   = CAST(GETDATE() AS DATE)
+    dim.EffectiveEndDate   = CAST(GETDATE() AS DATE)
 FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 WHERE dim.IsCurrent = 1
   AND EXISTS (
         SELECT 1
         FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
-        WHERE stg.ProductID = dim.ProductID_nk
+        WHERE stg.ProductID = dim.ProductID_NK
           AND (
               ISNULL(stg.ProductName,      '')    <> ISNULL(dim.ProductName,      '')
-           OR ISNULL(stg.SupplierID,       -1)    <> ISNULL(dim.SupplierID_nk,    -1)
-           OR ISNULL(stg.CategoryID,       -1)    <> ISNULL(dim.CategoryID_nk,    -1)
+           OR ISNULL(stg.SupplierID,       -1)    <> ISNULL(dim.SupplierID,    -1)
+           OR ISNULL(stg.CategoryID,       -1)    <> ISNULL(dim.CategoryID,    -1)
            OR ISNULL(stg.QuantityPerUnit,  '')    <> ISNULL(dim.QuantityPerUnit,  '')
            OR ISNULL(stg.UnitPrice,        -1)    <> ISNULL(dim.UnitPrice,        -1)
            OR ISNULL(stg.UnitsInStock,     -1)    <> ISNULL(dim.UnitsInStock,     -1)
@@ -46,19 +46,19 @@ WHERE dim.IsCurrent = 1
 -- ─────────────────────────────────────────────────────────────────────────────
 -- If a product was active in the dim (IsCurrent = 1) but there is no matching
 -- row in staging anymore, it has been removed from the source system.
--- We "soft-delete" it by closing the row: IsCurrent = 0, ValidTo = today.
+-- We "soft-delete" it by closing the row: IsCurrent = 0, EffectiveEndDate = today.
 -- We do NOT physically delete the row — history must be preserved.
 -- ─────────────────────────────────────────────────────────────────────────────
 UPDATE dim
 SET
     dim.IsCurrent = 0,
-    dim.ValidTo   = CAST(GETDATE() AS DATE)
+    dim.EffectiveEndDate   = CAST(GETDATE() AS DATE)
 FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 WHERE dim.IsCurrent = 1
   AND NOT EXISTS (
         SELECT 1
         FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
-        WHERE stg.ProductID = dim.ProductID_nk
+        WHERE stg.ProductID = dim.ProductID_NK
       );
  
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -69,38 +69,40 @@ WHERE dim.IsCurrent = 1
 -- currently lack an active dimension row.
 -- ─────────────────────────────────────────────────────────────────────────────
 INSERT INTO [{db_name}].[{schema_name}].[{dim_table}] (
-    ProductID_nk,
+    ProductID_NK,
     SOR_SK,
-    StagingRawID_nk,
+    staging_raw_id_nk,
     ProductName,
-    SupplierID_nk,
-    CategoryID_nk,
+    SupplierID,
+    CategoryID,
     QuantityPerUnit,
     UnitPrice,
     UnitsInStock,
     UnitsOnOrder,
     ReorderLevel,
     Discontinued,
-    ValidFrom,
-    ValidTo,
-    IsCurrent
+    EffectiveStartDate,
+    EffectiveEndDate,
+    IsCurrent,
+    IsDeleted
 )
 SELECT
-    stg.ProductID                     AS ProductID_nk,
+    stg.ProductID                     AS ProductID_NK,
     sor.SOR_SK                        AS SOR_SK,
-    stg.staging_raw_id_sk             AS StagingRawID_nk,
+    stg.staging_raw_id_sk             AS staging_raw_id_nk,
     stg.ProductName,
-    stg.SupplierID                    AS SupplierID_nk,
-    stg.CategoryID                    AS CategoryID_nk,
+    stg.SupplierID                    AS SupplierID,
+    stg.CategoryID                    AS CategoryID,
     stg.QuantityPerUnit,
     stg.UnitPrice,
     stg.UnitsInStock,
     stg.UnitsOnOrder,
     stg.ReorderLevel,
     stg.Discontinued,
-    CAST(GETDATE() AS DATE)           AS ValidFrom,
-    NULL                              AS ValidTo,
-    1                                 AS IsCurrent
+    CAST(GETDATE() AS DATE)           AS EffectiveStartDate,
+    NULL                              AS EffectiveEndDate,
+    1                                 AS IsCurrent,
+    0                                 AS IsDeleted
 FROM [{db_name}].[{schema_name}].[{stg_table}] AS stg
 JOIN [{db_name}].[{schema_name}].[{sor_table}] AS sor
     ON sor.StagingTableName = '{stg_table}'
@@ -108,7 +110,7 @@ JOIN [{db_name}].[{schema_name}].[{sor_table}] AS sor
 WHERE NOT EXISTS (
     SELECT 1
     FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
-    WHERE dim.ProductID_nk = stg.ProductID
+    WHERE dim.ProductID_NK = stg.ProductID
       AND dim.IsCurrent = 1
 );
 GO
