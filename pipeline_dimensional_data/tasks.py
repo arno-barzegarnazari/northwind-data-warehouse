@@ -52,22 +52,65 @@ def _run_query_file(conn, filename: str, params: dict) -> None:
 
 # Task 1: Load staging tables from source data
 def task_load_staging(source_data: dict) -> dict:
-    """
-    Load raw source data into all staging tables.
+    conn = _get_connection()
+    cursor = conn.cursor()
+    cursor.fast_executemany = True
 
-    Parameters
-    ----------
-    source_data : dict
-        Mapping of table key -> list of dicts (rows to insert).
-        Example: {'categories': [{'CategoryID': 1, 'CategoryName': 'Beverages', ...}]}
+    try:
+        for table_key, rows in source_data.items():
 
-    Returns
-    -------
-    dict  {'success': True}
-    """
-    # TODO: implement bulk insert logic using pyodbc executemany
-    # Hint: iterate source_data items, build INSERT statements dynamically
-    raise NotImplementedError("task_load_staging: implement bulk insert logic")
+            if table_key not in STAGING_TABLES:
+                raise ValueError(f"Unknown staging table key: {table_key}")
+
+            table_name = STAGING_TABLES[table_key]
+
+            # Skip empty data
+            if not rows:
+                continue
+
+            # Clear staging table before loading fresh raw data
+            cursor.execute(f"DELETE FROM {SCHEMA_NAME}.{table_name}")
+
+            # Get column names from first row
+            columns = list(rows[0].keys())
+
+           # Ignore identity/audit columns
+            if table_key == "region":
+               columns = ["RegionID", "RegionDescription"]
+            elif table_key == "territories":
+                columns = ["TerritoryID", "TerritoryDescription", "RegionID"]
+            else:
+               columns = [
+                  col for col in columns
+                  if col not in ["staging_raw_id_sk", "inserted_at"]
+               ]
+
+
+            col_sql = ", ".join(f"[{col}]" for col in columns)
+            placeholders = ", ".join(["?"] * len(columns))
+
+            insert_sql = f"""
+                INSERT INTO {SCHEMA_NAME}.{table_name} ({col_sql})
+                VALUES ({placeholders})
+            """
+
+            values = []
+
+            for row in rows:
+                values.append(tuple(row.get(col) for col in columns))
+
+            cursor.executemany(insert_sql, values)
+
+        conn.commit()
+        return {"success": True}
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+    
 
 
 

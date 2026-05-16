@@ -3,7 +3,7 @@ flow.py
 -------
 DimensionalDataFlow class: orchestrates all pipeline tasks in sequence.
 """
-
+import pandas as pd
 import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -48,9 +48,24 @@ class DimensionalDataFlow:
 
         try:
             # Step 1: staging load
-            # TODO: pass actual source_data when available
             self.logger.info("Step 1/4 – Loading staging tables …")
-            result_staging = task_load_staging(source_data={})
+
+            excel_path = "raw_data_source.xlsx"
+
+            source_data = {
+                "categories": pd.read_excel(excel_path, sheet_name="Categories").to_dict("records"),
+                "customers": pd.read_excel(excel_path, sheet_name="Customers").to_dict("records"),
+                "employees": pd.read_excel(excel_path, sheet_name="Employees").to_dict("records"),
+                "order_details": pd.read_excel(excel_path, sheet_name="OrderDetails").to_dict("records"),
+                "orders": pd.read_excel(excel_path, sheet_name="Orders").to_dict("records"),
+                "products": pd.read_excel(excel_path, sheet_name="Products").to_dict("records"),
+                "region": pd.read_excel(excel_path, sheet_name="Region").to_dict("records"),
+                "shippers": pd.read_excel(excel_path, sheet_name="Shippers").to_dict("records"),
+                "suppliers": pd.read_excel(excel_path, sheet_name="Suppliers").to_dict("records"),
+                "territories": pd.read_excel(excel_path, sheet_name="Territories").to_dict("records"),
+            }
+
+            result_staging = task_load_staging(source_data=source_data)
 
             # Step 2: dimensions
             self.logger.info("Step 2/4 – Updating dimension tables …")
