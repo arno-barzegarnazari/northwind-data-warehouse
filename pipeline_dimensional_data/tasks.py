@@ -11,6 +11,7 @@ unless the prerequisite result indicates success.
 
 import sys
 import os
+import logging
 
 # Allow imports from the project root
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -41,13 +42,17 @@ def _get_connection():
 
 
 def _run_query_file(conn, filename: str, params: dict) -> None:
-    """Read a parametrized SQL file, substitute params, and execute."""
     sql_path = os.path.join(QUERIES_FOLDER, filename)
     sql = utils.read_sql_script(sql_path)
     for key, value in params.items():
         sql = sql.replace(f"{{{key}}}", str(value))
-    utils.execute_sql_script(conn, sql)
-
+    cursor = conn.cursor()
+    batches = sql.split("GO")
+    for batch in batches:
+        batch = batch.strip()
+        if batch:
+            cursor.execute(batch)
+    conn.commit()
 
 
 # Task 1: Load staging tables from source data
@@ -149,6 +154,7 @@ def task_update_dimensions(prerequisite: dict = None) -> dict:
         ]
 
         for filename, params in dim_files:
+            logging.info(f"Running dimension update: {filename}")
             _run_query_file(conn, filename, params)
 
         return {"success": True}
@@ -183,6 +189,7 @@ def task_update_fact(start_date: str, end_date: str, prerequisite: dict = None) 
             "start_date":   start_date,
             "end_date":     end_date,
         }
+        logging.info("Running fact update: update_fact.sql")
         _run_query_file(conn, "update_fact.sql", params)
         return {"success": True}
     finally:
