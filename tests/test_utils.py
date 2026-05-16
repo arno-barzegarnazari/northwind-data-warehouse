@@ -13,7 +13,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import utils
 
 
+# ===========================================================================
 # generate_execution_id
+# ===========================================================================
+
 class TestGenerateExecutionId:
     def test_returns_string(self):
         eid = utils.generate_execution_id()
@@ -29,8 +32,10 @@ class TestGenerateExecutionId:
         assert utils.generate_execution_id() != utils.generate_execution_id()
 
 
-
+# ===========================================================================
 # read_sql_script
+# ===========================================================================
+
 class TestReadSqlScript:
     def test_success_returns_content(self, tmp_path):
         sql_file = tmp_path / "test.sql"
@@ -49,8 +54,10 @@ class TestReadSqlScript:
         assert result == ""
 
 
-
+# ===========================================================================
 # parse_db_config
+# ===========================================================================
+
 CFG_CONTENT = """
 [sql_server]
 server = my_server
@@ -58,6 +65,8 @@ database = ORDER_DDS
 driver = ODBC Driver 17 for SQL Server
 trusted_connection = yes
 """
+
+
 class TestParseDbConfig:
     def test_success_returns_dict(self, tmp_path):
         cfg_file = tmp_path / "config.cfg"
@@ -89,8 +98,10 @@ class TestParseDbConfig:
         assert result["server"] == "staging_srv"
 
 
-
+# ===========================================================================
 # get_db_connection
+# ===========================================================================
+
 class TestGetDbConnection:
     @patch("utils.pyodbc.connect")
     def test_trusted_connection_calls_connect(self, mock_connect):
@@ -132,7 +143,10 @@ class TestGetDbConnection:
             utils.get_db_connection(config)
 
 
+# ===========================================================================
 # execute_sql_script
+# ===========================================================================
+
 class TestExecuteSqlScript:
     def test_executes_single_batch(self):
         mock_conn = MagicMock()

@@ -7,17 +7,23 @@ Flow-agnostic utility functions used across the project.
 import uuid
 import configparser
 import pyodbc
+import openpyxl
 from pathlib import Path
 
 
+# ---------------------------------------------------------------------------
 # UUID / execution tracking
+# ---------------------------------------------------------------------------
+
 def generate_execution_id() -> str:
     """Return a new UUID4 string to uniquely identify a pipeline run."""
     return str(uuid.uuid4())
 
 
-
+# ---------------------------------------------------------------------------
 # SQL file reading
+# ---------------------------------------------------------------------------
+
 def read_sql_script(filepath: str) -> str:
     """
     Read and return the contents of an SQL script file.
@@ -43,8 +49,10 @@ def read_sql_script(filepath: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
-
+# ---------------------------------------------------------------------------
 # Config parsing
+# ---------------------------------------------------------------------------
+
 def parse_db_config(config_path: str, section: str = "sql_server") -> dict:
     """
     Parse a database connection configuration file.
@@ -81,8 +89,10 @@ def parse_db_config(config_path: str, section: str = "sql_server") -> dict:
     return dict(config[section])
 
 
-
+# ---------------------------------------------------------------------------
 # Database connection
+# ---------------------------------------------------------------------------
+
 def get_db_connection(config: dict) -> pyodbc.Connection:
     """
     Build a pyodbc connection from a parsed config dictionary.
@@ -122,8 +132,10 @@ def get_db_connection(config: dict) -> pyodbc.Connection:
     return pyodbc.connect(conn_str)
 
 
-
+# ---------------------------------------------------------------------------
 # SQL execution helper
+# ---------------------------------------------------------------------------
+
 def execute_sql_script(connection: pyodbc.Connection, sql: str) -> None:
     """
     Execute a multi-statement SQL script against an open connection.
@@ -142,3 +154,74 @@ def execute_sql_script(connection: pyodbc.Connection, sql: str) -> None:
         if batch:
             cursor.execute(batch)
     connection.commit()
+
+
+# ---------------------------------------------------------------------------
+# Excel source loader
+# ---------------------------------------------------------------------------
+
+# Maps Excel sheet names to the staging table keys used in config.py
+_SHEET_TO_KEY = {
+    "Categories":   "categories",
+    "Customers":    "customers",
+    "Employees":    "employees",
+    "OrderDetails": "order_details",
+    "Orders":       "orders",
+    "Products":     "products",
+    "Region":       "region",
+    "Shippers":     "shippers",
+    "Suppliers":    "suppliers",
+    "Territories":  "territories",
+}
+
+
+def load_excel_source(filepath: str) -> dict:
+    """
+    Read all sheets from the source Excel file and return a dict mapping
+    staging table keys to lists of row dicts.
+
+    Parameters
+    ----------
+    filepath : str
+        Path to the raw_data_source.xlsx file.
+
+    Returns
+    -------
+    dict
+        e.g. {'categories': [{'CategoryID': 1, 'CategoryName': 'Beverages', ...}], ...}
+
+    Raises
+    ------
+    FileNotFoundError
+        If the Excel file does not exist.
+    """
+    path = Path(filepath)
+    if not path.exists():
+        raise FileNotFoundError(f"Source Excel file not found: {filepath}")
+
+    wb = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
+    result = {}
+
+    for sheet_name, table_key in _SHEET_TO_KEY.items():
+        if sheet_name not in wb.sheetnames:
+            continue
+
+        ws = wb[sheet_name]
+        rows = list(ws.iter_rows(values_only=True))
+
+        if not rows:
+            result[table_key] = []
+            continue
+
+        headers = [str(h) if h is not None else f"col_{i}"
+                   for i, h in enumerate(rows[0])]
+
+        result[table_key] = [
+            {headers[i]: row[i] for i in range(len(headers))}
+            for row in rows[1:]
+            if any(cell is not None for cell in row)  # skip blank rows
+        ]
+
+    wb.close()
+    return result
+

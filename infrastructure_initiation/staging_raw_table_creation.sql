@@ -8,8 +8,9 @@
 USE ORDER_DDS;
 GO
 
+-- --------------------------------------------------------
 -- Staging: Categories
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Categories', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Categories;
 GO
@@ -23,8 +24,9 @@ CREATE TABLE dbo.staging_raw_Categories (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Customers
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Customers', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Customers;
 GO
@@ -46,8 +48,9 @@ CREATE TABLE dbo.staging_raw_Customers (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Employees
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Employees', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Employees;
 GO
@@ -75,8 +78,9 @@ CREATE TABLE dbo.staging_raw_Employees (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Order Details
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_OrderDetails', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_OrderDetails;
 GO
@@ -92,8 +96,9 @@ CREATE TABLE dbo.staging_raw_OrderDetails (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Orders
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Orders', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Orders;
 GO
@@ -119,8 +124,9 @@ CREATE TABLE dbo.staging_raw_Orders (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Products
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Products', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Products;
 GO
@@ -141,8 +147,9 @@ CREATE TABLE dbo.staging_raw_Products (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Region
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Region', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Region;
 GO
@@ -155,8 +162,9 @@ CREATE TABLE dbo.staging_raw_Region (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Shippers
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Shippers', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Shippers;
 GO
@@ -170,8 +178,9 @@ CREATE TABLE dbo.staging_raw_Shippers (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Suppliers
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Suppliers', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Suppliers;
 GO
@@ -194,8 +203,9 @@ CREATE TABLE dbo.staging_raw_Suppliers (
 );
 GO
 
+-- --------------------------------------------------------
 -- Staging: Territories
-
+-- --------------------------------------------------------
 IF OBJECT_ID('dbo.staging_raw_Territories', 'U') IS NOT NULL
     DROP TABLE dbo.staging_raw_Territories;
 GO

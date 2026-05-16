@@ -17,9 +17,9 @@
 USE ORDER_DDS;
 GO
 
-
--- Dim_SOR (Source of Record – one row per staging raw table)
-
+-- ============================================================
+-- Dim_SOR  (Source of Record – one row per staging raw table)
+-- ============================================================
 IF OBJECT_ID('dbo.Dim_SOR', 'U') IS NOT NULL DROP TABLE dbo.Dim_SOR;
 GO
 CREATE TABLE dbo.Dim_SOR (
@@ -41,9 +41,9 @@ INSERT INTO dbo.Dim_SOR (StagingTableName) VALUES
     ('staging_raw_Territories');
 GO
 
-
--- DimCategories: SCD Type 1 (pure overwrite, no delete flag)
-
+-- ============================================================
+-- DimCategories  –  SCD Type 1 (pure overwrite, no delete flag)
+-- ============================================================
 IF OBJECT_ID('dbo.DimCategories', 'U') IS NOT NULL DROP TABLE dbo.DimCategories;
 GO
 CREATE TABLE dbo.DimCategories (
@@ -61,9 +61,9 @@ CREATE TABLE dbo.DimCategories (
 );
 GO
 
-
--- DimCustomers: SCD Type 2
-
+-- ============================================================
+-- DimCustomers  –  SCD Type 2
+-- ============================================================
 IF OBJECT_ID('dbo.DimCustomers', 'U') IS NOT NULL DROP TABLE dbo.DimCustomers;
 GO
 CREATE TABLE dbo.DimCustomers (
@@ -90,9 +90,9 @@ CREATE TABLE dbo.DimCustomers (
 );
 GO
 
-
--- DimEmployees: SCD Type 1 with Logical Delete
-
+-- ============================================================
+-- DimEmployees  –  SCD Type 1 with Logical Delete
+-- ============================================================
 IF OBJECT_ID('dbo.DimEmployees', 'U') IS NOT NULL DROP TABLE dbo.DimEmployees;
 GO
 CREATE TABLE dbo.DimEmployees (
@@ -127,9 +127,9 @@ CREATE TABLE dbo.DimEmployees (
 );
 GO
 
-
--- DimProducts: SCD Type 2 with Logical Delete (closing)
-
+-- ============================================================
+-- DimProducts  –  SCD Type 2 with Logical Delete (closing)
+-- ============================================================
 IF OBJECT_ID('dbo.DimProducts', 'U') IS NOT NULL DROP TABLE dbo.DimProducts;
 GO
 CREATE TABLE dbo.DimProducts (
@@ -156,10 +156,10 @@ CREATE TABLE dbo.DimProducts (
 );
 GO
 
-
--- DimRegion: SCD Type 4
--- Main table holds current values; history table holds prior rows.
-
+-- ============================================================
+-- DimRegion  –  SCD Type 4
+--   Main table holds current values; history table holds prior rows.
+-- ============================================================
 IF OBJECT_ID('dbo.DimRegion_History', 'U') IS NOT NULL DROP TABLE dbo.DimRegion_History;
 IF OBJECT_ID('dbo.DimRegion', 'U') IS NOT NULL DROP TABLE dbo.DimRegion;
 GO
@@ -191,9 +191,9 @@ CREATE TABLE dbo.DimRegion_History (
 );
 GO
 
-
--- DimShippers: SCD Type 1 with Logical Delete
-
+-- ============================================================
+-- DimShippers  –  SCD Type 1 with Logical Delete
+-- ============================================================
 IF OBJECT_ID('dbo.DimShippers', 'U') IS NOT NULL DROP TABLE dbo.DimShippers;
 GO
 CREATE TABLE dbo.DimShippers (
@@ -214,10 +214,10 @@ CREATE TABLE dbo.DimShippers (
 );
 GO
 
-
--- DimSuppliers: SCD Type 3 (one tracked attribute: ContactName)
--- Keeps current and prior value of ContactName in the same row.
-
+-- ============================================================
+-- DimSuppliers  –  SCD Type 3 (one tracked attribute: ContactName)
+--   Keeps current and prior value of ContactName in the same row.
+-- ============================================================
 IF OBJECT_ID('dbo.DimSuppliers_History', 'U') IS NOT NULL DROP TABLE dbo.DimSuppliers_History;
 IF OBJECT_ID('dbo.DimSuppliers', 'U') IS NOT NULL DROP TABLE dbo.DimSuppliers;
 GO
@@ -247,10 +247,10 @@ CREATE TABLE dbo.DimSuppliers (
 );
 GO
 
-
--- DimTerritories: SCD Type 4
--- Main table holds current values; history table holds prior rows.
-
+-- ============================================================
+-- DimTerritories  –  SCD Type 4
+--   Main table holds current values; history table holds prior rows.
+-- ============================================================
 IF OBJECT_ID('dbo.DimTerritories_History', 'U') IS NOT NULL DROP TABLE dbo.DimTerritories_History;
 IF OBJECT_ID('dbo.DimTerritories', 'U') IS NOT NULL DROP TABLE dbo.DimTerritories;
 GO
@@ -284,9 +284,9 @@ CREATE TABLE dbo.DimTerritories_History (
 );
 GO
 
-
--- FactOrders: INSERT-based (append only, no snapshot date)
-
+-- ============================================================
+-- FactOrders  –  INSERT-based (append only, no snapshot date)
+-- ============================================================
 IF OBJECT_ID('dbo.FactOrders_Error', 'U') IS NOT NULL DROP TABLE dbo.FactOrders_Error;
 IF OBJECT_ID('dbo.FactOrders', 'U') IS NOT NULL DROP TABLE dbo.FactOrders;
 GO
@@ -337,9 +337,9 @@ CREATE TABLE dbo.FactOrders (
 );
 GO
 
-
--- FactOrders_Error: rows that failed dimension lookup
-
+-- ============================================================
+-- FactOrders_Error  –  rows that failed dimension lookup
+-- ============================================================
 CREATE TABLE dbo.FactOrders_Error (
     FactOrderError_SK   INT IDENTITY(1,1) PRIMARY KEY,
     OrderID_NK          INT             NULL,

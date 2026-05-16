@@ -11,12 +11,12 @@ unless the prerequisite result indicates success.
 
 import sys
 import os
-import logging
 
 # Allow imports from the project root
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import utils
+from logging_module import get_logger
 from pipeline_dimensional_data.config import (
     DATABASE_NAME,
     SCHEMA_NAME,
@@ -26,6 +26,9 @@ from pipeline_dimensional_data.config import (
     QUERIES_FOLDER,
     CONFIG_FILE_PATH,
 )
+
+# Module-level logger (execution_id set per-run via flow.py context)
+_logger = get_logger("tasks", utils.generate_execution_id())
 
 # Helper function
 def _require_success(prerequisite: dict, task_name: str) -> None:
@@ -154,7 +157,7 @@ def task_update_dimensions(prerequisite: dict = None) -> dict:
         ]
 
         for filename, params in dim_files:
-            logging.info(f"Running dimension update: {filename}")
+            _logger.info(f"Running dimension update: {filename}")
             _run_query_file(conn, filename, params)
 
         return {"success": True}
@@ -189,7 +192,7 @@ def task_update_fact(start_date: str, end_date: str, prerequisite: dict = None) 
             "start_date":   start_date,
             "end_date":     end_date,
         }
-        logging.info("Running fact update: update_fact.sql")
+        _logger.info("Running fact update: update_fact.sql")
         _run_query_file(conn, "update_fact.sql", params)
         return {"success": True}
     finally:
@@ -223,7 +226,7 @@ def task_update_fact_error(start_date: str, end_date: str, prerequisite: dict = 
             "start_date":   start_date,
             "end_date":     end_date,
         }
-        logging.info("Running fact error update: update_fact_error.sql")
+        _logger.info("Running fact error update: update_fact_error.sql")
         _run_query_file(conn, "update_fact_error.sql", params)
         return {"success": True}
     finally:

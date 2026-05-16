@@ -20,7 +20,6 @@ GO
 UPDATE dim
 SET
     dim.IsCurrent = 0,
-    dim.IsDeleted = 1,
     dim.EffectiveEndDate = CAST(GETDATE() AS DATE)
 FROM [{db_name}].[{schema_name}].[{dim_table}] AS dim
 WHERE dim.IsCurrent = 1
