@@ -9,8 +9,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import utils
-import logging as _logging_module
-from logging_module import get_logger   # our custom logging.py (renamed import)
+import logging
 
 from pipeline_dimensional_data.tasks import (
     task_load_staging,
@@ -32,7 +31,7 @@ class DimensionalDataFlow:
 
     def __init__(self):
         self.execution_id: str = utils.generate_execution_id()
-        self.logger = get_logger("DimensionalDataFlow", self.execution_id)
+        self.logger = logging.getLogger("DimensionalDataFlow")
         self.logger.info("Pipeline instance created.")
 
     def exec(self, start_date: str, end_date: str) -> None:
