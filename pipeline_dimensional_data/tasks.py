@@ -47,7 +47,7 @@ def _run_query_file(conn, filename: str, params: dict) -> None:
     for key, value in params.items():
         sql = sql.replace(f"{{{key}}}", str(value))
     cursor = conn.cursor()
-    batches = sql.split("GO")
+    batches = sql.replace("\r\n", "\n").split("\nGO")
     for batch in batches:
         batch = batch.strip()
         if batch:
@@ -223,6 +223,7 @@ def task_update_fact_error(start_date: str, end_date: str, prerequisite: dict = 
             "start_date":   start_date,
             "end_date":     end_date,
         }
+        logging.info("Running fact error update: update_fact_error.sql")
         _run_query_file(conn, "update_fact_error.sql", params)
         return {"success": True}
     finally:
